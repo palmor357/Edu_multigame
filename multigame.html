@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz de Multiplicaciones (Firebase Cloud)</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent: #2563eb;
+            --success: #16a34a;
+            --error: #dc2626;
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .auth-container {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        .auth-input:focus { border-color: var(--accent); }
+
+        .quiz-container {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+            display: none; /* Oculto al inicio hasta loguearse */
+        }
+
+        .score-board {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .score-board span {
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .rank-badge {
+            font-size: 1.2rem;
+            color: var(--accent) !important;
+            font-weight: 700;
+        }
+
+        .operation-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .factor {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .operator {
+            font-size: 2.5rem;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .answer-input {
+            width: 120px;
+            height: 70px;
+            font-size: 3rem;
+            font-weight: 700;
+            text-align: center;
+            border: 3px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+            color: var(--text-main);
+            transition: border-color 0.2s;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .answer-input:focus {
+            border-color: var(--accent);
+        }
+
+        .answer-input::-webkit-outer-spin-button,
+        .answer-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .answer-input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .btn-check {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            background-color: var(--text-main);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-check:hover { background-color: #1e293b; }
+        .btn-check:active { transform: scale(0.98); }
+
+        .feedback {
+            margin-top: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            min-height: 27px;
+        }
+
+        .feedback.correct { color: var(--success); }
+        .feedback.incorrect { color: var(--error); }
+
+        .matrix-container {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+            width: 100%;
+            max-width: 480px;
+            border: 1px solid #e2e8f0;
+            display: none; /* Oculto al inicio hasta loguearse */
+        }
+
+        .matrix-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 4px;
+        }
+
+        .matrix-cell {
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 6px 2px;
+            background: #f1f5f9;
+            color: #94a3b8;
+            border-radius: 4px;
+            text-align: center;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .matrix-cell.completed {
+            background: #fee2e2;
+            color: var(--error);
+            font-weight: 700;
+        }
+
+        .leaderboard {
+            margin-top: 20px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+        .leaderboard h3 { margin-bottom: 8px; color: var(--text-main); text-align: center;}
+        .leaderboard-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #cbd5e1; }
+    </style>
+</head>
+<body>
+
+    <div class="auth-container" id="auth-box">
+        <h2>Ingresa tu Nickname</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">Tu progreso se guardará automáticamente.</p>
+        <input type="text" id="username-input" class="auth-input" placeholder="Ej: Matematiko99" maxlength="15">
+        <button class="btn-check" id="btn-start">Entrar a Jugar</button>
+        
+        <div class="leaderboard" id="top-players">
+            <h3>Top 5 Jugadores 🏆</h3>
+            <div id="leaderboard-list">Cargando clasificación...</div>
+        </div>
+    </div>
+
+    <div class="quiz-container" id="quiz-box">
+        <div class="score-board">
+            <div class="score-row">
+                <div>Jugador: <span id="player-display" style="color: var(--accent)">-</span></div>
+                <div>Complejidad: <span id="difficulty">x1</span></div>
+            </div>
+            <div class="score-row">
+                <div>Puntaje Max: <span id="score">0</span> pts</div>
+                <div>Rango: <span id="rank" class="rank-badge">🥚 Noob</span></div>
+            </div>
+        </div>
+
+        <div class="operation-box">
+            <span class="factor" id="factor1">?</span>
+            <span class="operator">&times;</span>
+            <span class="factor" id="factor2">?</span>
+            <span class="operator">=</span>
+            <input type="number" id="answer" class="answer-input" min="0" max="100" placeholder="?" autocomplete="off">
+        </div>
+
+        <button class="btn-check" id="btn-submit">Comprobar</button>
+        <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div class="matrix-container" id="matrix-box">
+        <div class="matrix-title">Progreso de Combinaciones (1 al 10)</div>
+        <div class="matrix-grid" id="matrix-grid"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+        // Tus credenciales vinculadas de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyBlC7YydO5l7m2IPijVgqPdIvFvQtdYPpY",
+            authDomain: "matgame-886f1.firebaseapp.com",
+            projectId: "matgame-886f1",
+            storageBucket: "matgame-886f1.firebasestorage.app",
+            messagingSenderId: "765604654841",
+            appId: "1:765604654841:web:0381113232a6e1c189fc28"
+        };
+
+        // Inicializar app e instancias cloud
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Variables de estado local del juego
+        let currentUser = "";
+        let score = 0;
+        let num1 = 0;
+        let num2 = 0;
+        let completedCombinations = new Set();
+
+        const RANKS = [
+            { min: 0, text: "🥚 Noob" }, { min: 100, text: "🌱 Principiante" }, { min: 200, text: "🛡️ Intermedio" },
+            { min: 300, text: "⚔️ Avanzado" }, { min: 400, text: "🔥 Experto" }, { min: 500, text: "🧠 Erudito" },
+            { min: 600, text: "🧙‍♂️ Maestro" }, { min: 700, text: "💎 Hacker" }, { min: 800, text: "⚡ Leyenda" },
+            { min: 900, text: "🌌 Semidiós" }, { min: 1000, text: "👑 DIOS MENTAL" }, { min: 1200, text: "🌌 ENTIDAD CÓSMICA" },
+            { min: 1400, text: "🌀 VIAJERO DEL TIEMPO" }, { min: 1600, text: "🪐 ARQUITECTO DE LA MATRIZ" },
+            { min: 1800, text: "👁️ EL OBSERVADOR" }, { min: 2000, text: "♾️ INFINITO ABSOLUTO" },
+            { min: 2200, text: "🌌 CONCIENCIA UNIVERSAL" }, { min: 2400, text: "🧬 FORJADOR DE REALIDADES" },
+            { min: 2600, text: "⚡ SINGULARIDAD CUÁNTICA" }, { min: 2800, text: "🪐 TRASCENDENCIA PURA" },
+            { min: 3000, text: "👑 EL PRIMORDIAL 👑" }, { min: 4000, text: "🌀 CONSTELACIÓN VIVIENTE" },
+            { min: 5000, text: "🧪 TEOREMA ENCARNADO" }, { min: 6000, text: "🌌 TEJEDOR DEL ESPACIO-TIEMPO" },
+            { min: 7000, text: "🪐 ENTROPÍA CERO" }, { min: 8000, text: "⚡ HIPERCUBO CONSCIENTE" },
+            { min: 9000, text: "👁️ CONCIENCIA DE LA SINGULARIDAD" }, { min: 10000, text: "🌌 NEXO DE LA CREACIÓN 🌌" }
+        ];
+
+        // Elementos del DOM mapeados
+        const factor1El = document.getElementById('factor1');
+        const factor2El = document.getElementById('factor2');
+        const answerInput = document.getElementById('answer');
+        const btnSubmit = document.getElementById('btn-submit');
+        const scoreEl = document.getElementById('score');
+        const difficultyEl = document.getElementById('difficulty');
+        const feedbackEl = document.getElementById('feedback');
+        const rankEl = document.getElementById('rank');
+        const matrixGridEl = document.getElementById('matrix-grid');
+        
+        const authBox = document.getElementById('auth-box');
+        const quizBox = document.getElementById('quiz-box');
+        const matrixBox = document.getElementById('matrix-box');
+        const usernameInput = document.getElementById('username-input');
+        const btnStart = document.getElementById('btn-start');
+        const playerDisplay = document.getElementById('player-display');
+        const leaderboardList = document.getElementById('leaderboard-list');
+
+        // --- MÓDULO DE INTERACCIÓN CON FIREBASE ---
+        
+        async function saveUserProgress() {
+            if(!currentUser) return;
+            const rankText = getCurrentRankText();
+            try {
+                await setDoc(doc(db, "jugadores", currentUser.toLowerCase()), {
+                    username: currentUser,
+                    score: score,
+                    rank: rankText,
+                    matrixProgress: Array.from(completedCombinations),
+                    updatedAt: new Date()
+                }, { merge: true });
+            } catch (error) {
+                console.error("Error guardando progreso en Firebase:", error);
+            }
+        }
+
+        async function loginOrRegister() {
+            const name = usernameInput.value.trim();
+            if (!name) { alert("¡Escribe un nickname válido!"); return; }
+            
+            currentUser = name;
+            const docRef = doc(db, "jugadores", currentUser.toLowerCase());
+            
+            try {
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    score = data.score || 0;
+                    completedCombinations = new Set(data.matrixProgress || []);
+                } else {
+                    score = 0;
+                    completedCombinations.clear();
+                }
+                
+                playerDisplay.textContent = currentUser;
+                authBox.style.display = "none";
+                quizBox.style.display = "block";
+                matrixBox.style.display = "block";
+                
+                initMatrix();
+                updateMatrixUI();
+                updateRankUI();
+                generateQuestion();
+                
+            } catch (error) {
+                console.error("Error al conectar con la cuenta:", error);
+                alert("Hubo un problema de red al sincronizar con Firebase.");
+            }
+        }
+
+        async function loadLeaderboard() {
+            try {
+                const q = query(collection(db, "jugadores"), orderBy("score", "desc"), limit(5));
+                const querySnapshot = await getDocs(q);
+                leaderboardList.innerHTML = "";
+                
+                if(querySnapshot.empty) {
+                    leaderboardList.innerHTML = "¡Sin marcas registradas aún! Conviértete en el líder.";
+                    return;
+                }
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const item = document.createElement('div');
+                    item.className = 'leaderboard-item';
+                    item.innerHTML = `<span>${data.username} <small style="color:var(--text-muted)">(${data.rank.split(' ')[0]})</small></span> <strong>${data.score} pts</strong>`;
+                    leaderboardList.appendChild(item);
+                });
+            } catch(e) {
+                leaderboardList.innerHTML = "No se pudo actualizar el Top 5.";
+            }
+        }
+
+        // --- SISTEMA INTERNO DEL JUEGO ---
+
+        function initMatrix() {
+            matrixGridEl.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                for (let j = 1; j <= 10; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'matrix-cell';
+                    cell.id = `cell-${i}-${j}`;
+                    cell.textContent = `${i}x${j}`;
+                    matrixGridEl.appendChild(cell);
+                }
+            }
+        }
+
+        function updateMatrixUI() {
+            for (let i = 1; i <= 10; i++) {
+                for (let j = 1; j <= 10; j++) {
+                    const cell = document.getElementById(`cell-${i}-${j}`);
+                    if (cell) {
+                        if (completedCombinations.has(`${i}x${j}`)) {
+                            cell.classList.add('completed');
+                        } else {
+                            cell.classList.remove('completed');
+                        }
+                    }
+                }
+            }
+        }
+
+        function getCurrentRankText() {
+            let currentRank = RANKS[0].text;
+            for (let i = 0; i < RANKS.length; i++) {
+                if (score >= RANKS[i].min) { currentRank = RANKS[i].text; }
+            }
+            return currentRank;
+        }
+
+        function updateRankUI() {
+            rankEl.textContent = getCurrentRankText();
+            scoreEl.textContent = score;
+        }
+
+        function getTableDifficulty(n) {
+            if (n === 1 || n === 10) return 1;
+            if (n === 2 || n === 5) return 2;
+            if (n === 3 || n === 4) return 3;
+            if (n === 6 || n === 9) return 4;
+            if (n === 7 || n === 8) return 5;
+            return 3;
+        }
+
+        function calculatePoints(f1, f2) {
+            const diff1 = getTableDifficulty(f1);
+            const diff2 = getTableDifficulty(f2);
+            return 2 + (diff1 + diff2);
+        }
+
+        function generateQuestion() {
+            if (completedCombinations.size >= 100) {
+                score += 500; 
+                completedCombinations.clear();
+                updateMatrixUI();
+                updateRankUI();
+                saveUserProgress();
+                
+                feedbackEl.textContent = "¡TABLERO LIMPIO! +500 pts Extra. ¡Siguiente ronda!";
+                feedbackEl.className = "feedback correct";
+                
+                setTimeout(generateQuestion, 2000);
+                return;
+            }
+
+            let pool = [];
+            for (let i = 1; i <= 10; i++) {
+                for (let j = 1; j <= 10; j++) {
+                    if (!completedCombinations.has(`${i}x${j}`)) {
+                        pool.push({ f1: i, f2: j });
+                    }
+                }
+            }
+
+            const selection = pool[Math.floor(Math.random() * pool.length)];
+            num1 = selection.f1;
+            num2 = selection.f2;
+
+            factor1El.textContent = num1;
+            factor2El.textContent = num2;
+            answerInput.value = '';
+            
+            if (!feedbackEl.textContent.includes("TABLERO")) {
+                feedbackEl.textContent = '';
+                feedbackEl.className = 'feedback';
+            }
+            
+            const potentialPoints = calculatePoints(num1, num2);
+            difficultyEl.textContent = `+${potentialPoints} pts`;
+            
+            answerInput.focus();
+        }
+
+        function checkAnswer() {
+            const userAnswer = parseInt(answerInput.value, 10);
+            
+            if (isNaN(userAnswer)) {
+                feedbackEl.textContent = "Por favor, introduce un número.";
+                feedbackEl.className = "feedback incorrect";
+                return;
+            }
+
+            const correctAnswer = num1 * num2;
+
+            if (userAnswer === correctAnswer) {
+                const pointsGained = calculatePoints(num1, num2);
+                score += pointsGained;
+                
+                completedCombinations.add(`${num1}x${num2}`);
+                updateMatrixUI();
+                updateRankUI();
+                
+                feedbackEl.textContent = `¡Correcto! (+${pointsGained} puntos)`;
+                feedbackEl.className = "feedback correct";
+                
+                saveUserProgress();
+                setTimeout(generateQuestion, 1200);
+            } else {
+                score = 0; 
+                completedCombinations.clear();
+                
+                updateMatrixUI();
+                updateRankUI();
+                
+                feedbackEl.textContent = `Incorrecto. Era ${correctAnswer}. ¡Progreso reiniciado!`;
+                feedbackEl.className = "feedback incorrect";
+                
+                saveUserProgress();
+                setTimeout(generateQuestion, 2000);
+            }
+        }
+
+        // Capturadores de eventos globales
+        btnStart.addEventListener('click', loginOrRegister);
+        usernameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loginOrRegister(); });
+        
+        btnSubmit.addEventListener('click', checkAnswer);
+        answerInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+
+        window.onload = () => {
+            loadLeaderboard();
+        };
+    </script>
+</body>
+</html>
